@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>abotkaya</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" />
+</head>
+<body>
+  <div class="phone-frame">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-row">
+        <div class="header-left">
+          <h1>abotkaya</h1>
+          <small class="tagline">Let's grow together, one text at a time!</small>
+        </div>
+        <div class="header-right">
+          <div id="adminBadge" class="admin-badge hidden" title="Pending accounts">
+            <i class="fas fa-user-clock"></i>
+            <span id="pendingBadgeCount">0</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+<main id="authSection" class="app-content">
+  <style>
+    #authSection {
+      background: linear-gradient(to bottom right, #b2f0b1, #d9ffd7);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      transition: background 0.6s ease;
+    }
+
+    .auth-box {
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 20px;
+      padding: 40px 30px;
+      width: 320px;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+      text-align: center;
+      animation: fadeUp 1s ease forwards;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .auth-box h2 {
+      margin-bottom: 20px;
+      font-size: 24px;
+      color: #2b593f;
+      font-weight: 700;
+    }
+
+    .auth-box input,
+    .auth-box select,
+    .auth-box textarea {
+      width: 100%;
+      padding: 10px 12px;
+      margin: 8px 0;
+      border-radius: 10px;
+      border: 1px solid #c4e3c0;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .auth-box textarea {
+      resize: none;
+      height: 80px;
+    }
+
+    .cta-button {
+      width: 100%;
+      padding: 10px;
+      background: #3dbf4c;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+
+    .cta-button:hover {
+      background: #35a843;
+    }
+
+    .link-like {
+      color: #248d3a;
+      cursor: pointer;
+      text-decoration: underline;
+      font-weight: 600;
+    }
+
+    body.logged-in #authSection {
+      display: none;
+    }
+    /* ✅ Input validation states */
+input.invalid,
+textarea.invalid,
+select.invalid {
+  border: 2px solid #e74c3c !important;
+  background-color: #fff5f5;
+}
+
+input.valid,
+textarea.valid,
+select.valid {
+  border: 2px solid #2ecc71 !important;
+  background-color: #f6fffa;
+}
+
+  </style>
+
+  <div id="loginForm" class="auth-box auth-panel">
+    <h2>Welcome Back 👋</h2>
+    <p style="margin-bottom:15px;color:#2b593f;">Login to continue your journey</p>
+    <input type="email" id="loginEmail" placeholder="Email" />
+    <input type="password" id="loginPassword" placeholder="Password" />
+    <button id="loginBtn" class="cta-button">Log In</button>
+    <p style="margin-top:15px;">Don’t have an account? <span id="showSignup" class="link-like">Register</span></p>
+  </div>
+
+<div id="signupForm" class="auth-box auth-panel hidden">
+  <h2>Create Account 🌱</h2>
+
+  <label for="signupName">Full Name</label>
+  <input type="text" id="signupName" placeholder="Enter your full name" />
+
+  <label for="signupEmail">Email Address</label>
+  <input type="email" id="signupEmail" placeholder="Enter your email" />
+
+  <label for="signupPassword">Password</label>
+  <input 
+    type="password" 
+    id="signupPassword" 
+    placeholder="Min 6 chars, include number & symbol" />
+
+  <label for="signupPhone">Phone Number</label>
+  <input type="text" id="signupPhone" placeholder="Enter phone number" />
+
+  <label for="signupAddress">Address</label>
+  <input type="text" id="signupAddress" placeholder="Enter your address" />
+
+  <label for="signupReason">Reason for Registration</label>
+  <textarea 
+    id="signupReason" 
+    placeholder="Why should we approve your account?">
+  </textarea>
+
+  <label for="signupRole">Select Role</label>
+  <select id="signupRole">
+    <option value="customer">Customer</option>
+    <option value="farmer">Farmer</option>
+    <option value="driver">Driver</option>
+  </select>
+
+  <button id="signupBtn" class="cta-button">Register</button>
+
+  <p style="margin-top:15px;">
+    Already have an account? 
+    <span id="showLogin" class="link-like">Login</span>
+  </p>
+</div>
+
+</main>
+
+    <!-- MAIN APP SECTION -->
+    <section id="mainApp" class="hidden app-content fade">
+      <!-- HOME SECTION -->
+      <div id="homeContent" class="app-block">
+        <div class="segment-control">
+          <button id="tabBuyBtn" class="home-tab-btn active" data-tab="homeBuy">
+            <i class="fas fa-shopping-bag"></i><span>Buy</span>
+          </button>
+          <button id="tabSellBtn" class="home-tab-btn" data-tab="homeSell">
+            <i class="fas fa-seedling"></i><span>Sell</span>
+          </button>
+          <button id="tabDeliverBtn" class="home-tab-btn" data-tab="homeDeliver">
+            <i class="fas fa-truck"></i><span>Deliver</span>
+          </button>
+        </div>
+
+        <div id="activityFeed" class="activity-feed auth-panel scrollable-feed">
+          <ul id="activityList" class="activity-list"></ul>
+        </div>
+
+<!-- ✅ BUY SECTION -->
+<div id="homeBuy" class="home-section">
+  <div class="buy-header">
+    <h2>Buy Products</h2>
+<button id="buyInfoBtn" class="icon-btn" title="View Delivery Fee Info">
+  <i class="fas fa-info-circle"></i>
+</button>
+
+  </div>
+
+  <div id="homeBuyList" class="list-wrapper"></div>
+  <div id="homeBuyEmpty" class="empty-state hidden">
+    No available items to buy at the moment.
+  </div>
+</div>
+<!-- ✅ BUY INFO MODAL -->
+<div id="buyInfoModal" class="modal hidden">
+  <div class="modal-content">
+    <h3>📦 Delivery Fee Information</h3>
+    <textarea id="buyInfoText" readonly></textarea>
+
+    <div class="modal-actions">
+      <button id="editBuyInfoBtn" class="cta-button small hidden">Edit</button>
+      <button id="saveBuyInfoBtn" class="cta-button small hidden">Save</button>
+      <button id="closeBuyInfoBtn" class="cta-button outline small">Close</button>
+    </div>
+  </div>
+</div>
+
+
+        <div id="homeSell" class="home-section hidden">
+          <h2>Sell Product</h2>
+          <div class="sell-form auth-panel">
+            <input type="text" id="sellProduct" placeholder="Product Name" />
+            <input type="number" id="sellQty" placeholder="Quantity (KG)" />
+<input type="number" id="sellPrice" placeholder="Price per KG" />
+
+<div class="expiry-input-group">
+  <label for="sellExpiryDays">Expiry Duration (days):</label>
+  <div class="expiry-controls">
+    <button type="button" id="minusExpiry">−</button>
+    <input type="number" id="sellExpiryDays" value="1" min="1" max="7" readonly />
+    <button type="button" id="addExpiry">+</button>
+  </div>
+  <small>Set between <strong>1–7 days</strong>.</small>
+</div>
+
+<button id="sellBtn" class="cta-button">Register Stock</button>
+
+          </div>
+          <div id="homeSellList" class="list-wrapper"></div>
+          <div id="homeSellEmpty" class="empty-state hidden">You haven't listed any products yet.</div>
+        </div>
+
+        <div id="homeDeliver" class="home-section hidden driver-only">
+          <h2>Delivery Management</h2>
+          <div class="auth-panel driver-controls">
+            <button id="driverCheckInBtn" class="cta-button small">Check In</button>
+            <button id="driverCheckOutBtn" class="cta-button outline small">Check Out</button>
+          </div>
+          <div id="homeDeliverList" class="list-wrapper"></div>
+          <div id="homeDeliverEmpty" class="empty-state hidden">No delivery assignments yet.</div>
+        </div>
+      </div>
+
+      <!-- CART SECTION -->
+      <div id="cartContent" class="app-block hidden">
+        <h2>My Cart</h2>
+        <div class="cart-tabs-visual">
+          <div class="tab-row">
+            <div class="tab-card user-card active" data-tab="ordersTab">
+              <div class="tab-card-icon"><i class="fas fa-list"></i></div>
+              <div class="tab-card-title">Orders</div>
+              <div class="tab-card-count" id="ordersCount">0</div>
+            </div>
+<div class="tab-card user-card" data-tab="deliveriesTab">
+  <div class="tab-card-icon"><i class="fas fa-truck"></i></div>
+  <div class="tab-card-title">Deliveries</div>
+
+  <!-- ✅ Replace this old badge -->
+  <!-- <div class="tab-card-count" id="deliveriesCount">0</div> -->
+
+  <!-- 🚚 New isolated badge -->
+  <span class="delivery-badge-unique delivery-badge-hidden"></span>
+</div>
+
+            <div class="tab-card user-card" data-tab="historyTab">
+              <div class="tab-card-icon"><i class="fas fa-history"></i></div>
+              <div class="tab-card-title">History</div>
+              <div class="tab-card-count" id="historyCount">0</div>
+            </div>
+          </div>
+        </div>
+        <div id="ordersTab" class="tab-content active"><div id="ordersList"></div></div>
+        <div id="deliveriesTab" class="tab-content"><div id="deliveriesList"></div></div>
+        <div id="historyTab" class="tab-content"><div id="historyList"></div></div>
+      </div>
+
+      <!-- PROFILE SECTION -->
+      <div id="profileContent" class="app-block hidden">
+        <h2>Profile Info</h2>
+        <div id="profileView" class="profile-view auth-panel">
+          <p><strong>Name:</strong> <span id="profileNameDisplay"></span></p>
+          <p><strong>Email:</strong> <span id="profileEmailDisplay"></span></p>
+          <p><strong>Phone:</strong> <span id="profilePhoneDisplay"></span></p>
+          <p><strong>Address:</strong> <span id="profileAddressDisplay"></span></p>
+          <p><strong>Role:</strong> <span id="profileRoleDisplay"></span></p>
+          <p><strong>Credit Score:</strong> <span id="profileCreditScoreDisplay">100</span></p>
+        </div>
+        <div class="profile-actions">
+          <button id="logoutBtn" class="cta-button logout-btn">Logout</button>
+        </div>
+      </div>
+
+      <!-- ADMIN PANEL -->
+      <div id="adminContent" class="app-block hidden admin-only">
+        <h2>Admin Panel</h2>
+<div id="adminAccountTabs" class="cart-tabs-visual">
+  <div class="tab-row">
+    <div class="tab-card admin-card active" data-tab="pendingAccountsTab">
+      <div class="tab-card-icon">
+        <i class="fas fa-hourglass-half"></i>
+        <span class="dot hidden" id="dot-pending"></span>
+      </div>
+      <div class="tab-card-title">Pending</div>
+    </div>
+
+    <div class="tab-card admin-card" data-tab="approvedAccountsTab">
+      <div class="tab-card-icon">
+        <i class="fas fa-user-check"></i>
+        <span class="dot hidden" id="dot-approved"></span>
+      </div>
+      <div class="tab-card-title">Approved</div>
+    </div>
+
+    <div class="tab-card admin-card" data-tab="blacklistAccountsTab">
+      <div class="tab-card-icon">
+        <i class="fas fa-user-slash"></i>
+        <span class="dot hidden" id="dot-blacklist"></span>
+      </div>
+      <div class="tab-card-title">Blocklisted</div>
+    </div>
+  </div>
+
+  <div class="tab-row">
+    <div class="tab-card admin-card" data-tab="reportsTab">
+      <div class="tab-card-icon">
+        <i class="fas fa-flag"></i>
+        <span class="dot hidden" id="dot-reports"></span>
+      </div>
+      <div class="tab-card-title">Reports</div>
+    </div>
+
+    <div class="tab-card admin-card" data-tab="applicationsTab">
+      <div class="tab-card-icon">
+        <i class="fas fa-clipboard-check"></i>
+        <span class="dot hidden" id="dot-applications"></span>
+      </div>
+      <div class="tab-card-title">Applications</div>
+    </div>
+
+    <div class="tab-card admin-card" data-tab="pendingStockTab">
+      <div class="tab-card-icon">
+        <i class="fas fa-boxes"></i>
+        <span class="dot hidden" id="dot-stock"></span>
+      </div>
+      <div class="tab-card-title">Pending Stock</div>
+    </div>
+  </div>
+
+  <div class="tab-row">
+    <div class="tab-card admin-card" data-tab="pendingDeliveriesTab">
+      <div class="tab-card-icon">
+        <i class="fas fa-truck"></i>
+        <span class="dot hidden" id="dot-delivery"></span>
+      </div>
+      <div class="tab-card-title">Pending Deliveries</div>
+    </div>
+
+    <div class="tab-card admin-card" data-tab="onProcessTab">
+      <div class="tab-card-icon">
+        <i class="fas fa-spinner"></i>
+        <span class="dot hidden" id="dot-process"></span>
+      </div>
+      <div class="tab-card-title">On-Process</div>
+    </div>
+
+    <div class="tab-card admin-card" data-tab="transactionsTab">
+      <div class="tab-card-icon">
+        <i class="fas fa-archive"></i>
+        <span class="dot hidden" id="dot-transactions"></span>
+      </div>
+      <div class="tab-card-title">Transactions</div>
+    </div>
+  </div>
+</div>
+
+
+
+        <div id="pendingAccountsTab" class="tab-content active"><div id="pendingList"></div></div>
+        <div id="approvedAccountsTab" class="tab-content"><div id="approvedList"></div></div>
+        <div id="blacklistAccountsTab" class="tab-content"><div id="blackList"></div></div>
+        <div id="reportsTab" class="tab-content"><div id="reportsList"></div></div>
+        <div id="applicationsTab" class="tab-content"><div id="applicationsList"></div></div>
+        <div id="pendingStockTab" class="tab-content"><div id="pendingAdminList"></div></div>
+        <div id="pendingDeliveriesTab" class="tab-content"><div id="pendingDeliveriesList"></div></div>
+        <div id="onProcessTab" class="tab-content"><div id="onProcessAdminList"></div></div>
+        <div id="transactionsTab" class="tab-content"><div id="adminHistoryList"></div></div>
+      </div>
+
+<!-- ✅ APPLY PAGE (no tabs, always visible side-by-side) -->
+<div id="applyContent" class="app-page hidden">
+  <div class="app-content">
+    <h2>Wholesaler Application</h2>
+
+    <div class="dual-container">
+      <!-- 📝 Application Form -->
+      <div id="applyFormTab" class="dual-column">
+        <div class="auth-panel">
+          <div class="auth-box">
+            <label for="applyName">Full Name</label>
+            <input type="text" id="applyName" readonly />
+
+            <label for="applyReason">Reason / Business Info</label>
+            <textarea id="applyReason"
+              placeholder="Why do you want to become a wholesaler (can buy and sell products)?"></textarea>
+
+            <button id="applySubmitBtn" class="cta-button w-full">Submit Application</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 📬 Application Inbox -->
+      <div id="inboxTab" class="dual-column">
+        <h3>Application Status</h3>
+        <div id="inboxList" class="list-wrapper">
+          <div class="empty-state">Loading your application status...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ✅ CHECKOUT MODAL (Updated with + and − buttons) -->
+<div id="checkoutModal" class="modal hidden">
+  <div class="modal-content">
+    <h3>Checkout</h3>
+    <div id="checkoutProductInfo"></div>
+
+    <div class="modal-body">
+      <label>Quantity (KG)</label>
+      <div class="qty-control">
+        <button type="button" id="minusQtyBtn" class="qty-btn">−</button>
+        <input type="number" id="checkoutQty" value="1" min="1" readonly />
+        <button type="button" id="addQtyBtn" class="qty-btn">+</button>
+      </div>
+
+      <div id="checkoutDestinationWrap">
+        <label for="checkoutDestination">Delivery Destination</label>
+        <input type="text" id="checkoutDestination" placeholder="Enter delivery address" />
+      </div>
+
+      <label for="checkoutMethod">Payment Method</label>
+      <input
+        type="text"
+        id="checkoutMethod"
+        value="Cash on Delivery"
+        readonly
+        style="background:#f5f5f5; color:#444; font-weight:600;"
+      />
+      <input type="hidden" id="checkoutMethodValue" value="cod" />
+      <small style="display:block; margin-top:4px; color:gray;">Payment is fixed to Cash on Delivery.</small>
+    </div>
+
+    <div class="modal-actions">
+      <button id="cancelCheckoutBtn" class="cta-button outline">Cancel</button>
+      <button id="confirmCheckoutBtn" class="cta-button">Confirm</button>
+    </div>
+  </div>
+</div>
+
+
+      <!-- TIMELINE MODAL -->
+      <div id="timelineModal" class="modal hidden">
+        <div class="modal-content">
+          <h3>Transaction Timeline</h3>
+          <div id="timelineBody" class="status-timeline"></div>
+          <div class="modal-actions">
+            <button id="closeTimelineBtn" class="cta-button outline">Close</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOTTOM NAVIGATION -->
+    <nav id="bottomNav" class="bottom-nav fade hidden">
+      <button class="nav-btn active" data-page="homeContent">
+        <i class="fas fa-home"></i><span>Home</span>
+      </button>
+      <button id="cartNav" class="nav-btn" data-page="cartContent">
+        <i class="fas fa-shopping-cart"></i><span>Cart</span>
+      </button>
+      <button class="nav-btn" data-page="profileContent">
+        <i class="fas fa-user"></i><span>Profile</span>
+      </button>
+      <button id="applyNav" class="nav-btn hidden" data-page="applyContent">
+        <i class="fas fa-clipboard"></i><span>Apply</span>
+      </button>
+      <!-- ADMIN NAV BUTTON -->
+      <button id="adminNav" class="nav-btn admin-only hidden" data-page="adminContent">
+        <i class="fas fa-tools"></i><span>Admin</span>
+      </button>
+    </nav>
+  </div>
+  <!-- 🚗 Floating Game Button -->
+<a id="gameButton" href="gameindex.html" class="floating-game-btn hidden">
+  <i class="fas fa-car"></i>
+</a>
+
+<script>
+  // Show only when Home tab is active
+  const homeContent = document.getElementById('homeContent');
+  const gameButton = document.getElementById('gameButton');
+
+  const observer = new MutationObserver(() => {
+    const isHomeVisible = !homeContent.classList.contains('hidden');
+    gameButton.classList.toggle('hidden', !isHomeVisible);
+  });
+
+  observer.observe(homeContent, { attributes: true, attributeFilter: ['class'] });
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="script.js"></script>
+</body>
+</html>
